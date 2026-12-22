@@ -1260,3 +1260,52 @@ def publish_otp_handoff(raw_text_or_code: str, sender: str = "") -> Dict[str, An
         return {"ok": False, "error": str(exc)}
 
     return {"ok": True, "code": code, "sender": safe_sender, "ttl": OTP_TTL_SECONDS}
+
+
+# ============================================================================
+# 6. Secure E2EE Group Chats (AES-256-GCM + HKDF-SHA256)
+# ============================================================================
+
+def _sg():
+    import secure_groups
+    return secure_groups
+
+
+def list_secure_groups() -> List[Dict[str, Any]]:
+    return _sg().list_secure_groups()
+
+
+def create_secure_group(name: str, members: Any, transport_mode: str = "sms") -> Dict[str, Any]:
+    return _sg().create_secure_group(name, members, transport_mode)
+
+
+def get_secure_group_detail(group_id: str) -> Dict[str, Any]:
+    return _sg().get_secure_group_detail(group_id)
+
+
+def encrypt_secure_group_message(group_id: str, plaintext: str) -> Dict[str, Any]:
+    return _sg().encrypt_secure_group_message(group_id, plaintext)
+
+
+def ingest_secure_group_envelope(raw_text: str, sender_label: str = "") -> Dict[str, Any]:
+    return _sg().ingest_secure_group_envelope(raw_text, sender_label)
+
+
+def export_secure_group_invite(group_id: str) -> Dict[str, Any]:
+    return _sg().export_secure_group_invite(group_id)
+
+
+def join_secure_group_invite(invite_token: str) -> Dict[str, Any]:
+    return _sg().join_secure_group_invite(invite_token)
+
+
+def rotate_secure_group_key(group_id: str) -> Dict[str, Any]:
+    return _sg().rotate_secure_group_key(group_id)
+
+
+def set_secure_group_transport(group_id: str, mode: str) -> Dict[str, Any]:
+    return _sg().set_secure_group_transport(group_id, mode)
+
+
+def delete_secure_group(group_id: str) -> Dict[str, Any]:
+    return _sg().delete_secure_group(group_id)

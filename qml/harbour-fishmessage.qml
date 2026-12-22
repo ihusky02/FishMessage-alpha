@@ -20,8 +20,10 @@ ApplicationWindow {
     property int _dedupeSweepRemoved: 0
     property bool _dedupeBusy: false
     property string _lastOtpKey: ""
+    property string _lastGroupEnvKey: ""
 
     signal dedupeFinished(int removedCount, bool showNotification)
+    signal secureGroupsChanged()
 
     property bool updateAvailable: false
     property string latestVersion: ""
@@ -114,6 +116,7 @@ ApplicationWindow {
             if (group) {
                 appWindow.enqueueDedupeGroup(group)
                 appWindow.maybePublishOtpFromGroup(group)
+                appWindow.maybeIngestGroupEnvelope(group)
             }
         }
         onContactGroupChanged: {
@@ -121,6 +124,7 @@ ApplicationWindow {
             if (group) {
                 appWindow.enqueueDedupeGroup(group)
                 appWindow.maybePublishOtpFromGroup(group)
+                appWindow.maybeIngestGroupEnvelope(group)
             }
         }
         onContactGroupRemoved: appWindow.recalcUnread()
@@ -227,11 +231,60 @@ ApplicationWindow {
         } catch (e) {}
     }
 
-    function defaultLocalUid() {
-        if (MessageUtils && MessageUtils.telepathyAccounts && MessageUtils.telepathyAccounts.ringAccountPath) {
-            return MessageUtils.telepathyAccounts.ringAccountPath
+    function maybeIngestGroupEnvelope(group) {
+        if (!group) return
+        try {
+            var txt = group.lastMessageText ? String(group.lastMessageText).trim() : ""
+            if (txt.indexOf("FMG1:") !== 0) return
+            var key = String(group.lastEventId || "") + "|" + txt.slice(0, 24)
+            if (key === appWindow._lastGroupEnvKey) return
+            appWindow._lastGroupEnvKey = key
+            var sender = ""
+            if (group.displayName && String(group.displayName).length > 0) {
+                sender = String(group.displayName)
+            } else if (group.remoteUids && group.remoteUids.length > 0) {
+                sender = String(group.remoteUids[0])
+            }
+            appWindow.callBackend("ingest_secure_group_envelope", [txt, sender], function(res) {
+                if (res && res.ok) {
+                    appWindow.secureGroupsChanged()
+                }
+            })
+        } catch (e) {}
+    }
+
+    function normalizePhoneNumber(raw) {
+        var s = String(raw || "").trim()
+        if (s.length === 0) return ""
+        // Strip spaces, dashes, parentheses, dots, NBSP from phone numbers while keeping leading '+'
+        if (/^[\+\d\(\)\-\.\s\u00A0]+$/.test(s)) {
+            var hasPlus = s.charAt(0) === "+"
+            var digits = s.replace(/[^\d]/g, "")
+            if (digits.length > 0) {
+                return hasPlus ? ("+" + digits) : digits
+            }
         }
-        return "/org/freedesktop/Telepathy/Account/ring/tel/account0"
+        return s
+    }
+
+    function defaultLocalUid() {
+        try {
+            if (MessageUtils && MessageUtils.telepathyAccounts && MessageUtils.telepathyAccounts.ringAccountPath) {
+                var rp = String(MessageUtils.telepathyAccounts.ringAccountPath)
+                if (rp.indexOf("/ring/tel/") >= 0) return rp
+            }
+        } catch (e) {}
+        try {
+            var c = groupModel.count
+            for (var i = 0; i < c; i++) {
+                var cg = groupModel.at(i)
+                if (cg && cg.groups && cg.groups.length > 0 && cg.groups[0].localUid) {
+                    var lu = String(cg.groups[0].localUid)
+                    if (lu.indexOf("/ring/tel/") >= 0) return lu
+                }
+            }
+        } catch (e) {}
+        return "/org/freedesktop/Telepathy/Account/ring/tel/ril_0"
     }
 
     function currentSimImsi() {
@@ -247,17 +300,29 @@ ApplicationWindow {
         return ""
     }
 
-    function sendSms(localUid, remoteUid, text) {
+    function sendSms(localUid, remoteUid, text, groupId) {
         var trimmed = (text || "").trim()
-        var target = (remoteUid || "").trim()
+        var target = normalizePhoneNumber(remoteUid)
         if (trimmed.length === 0 || target.length === 0) return false
         var luid = (localUid && localUid.length > 0) ? localUid : defaultLocalUid()
+        var gid = (groupId !== undefined && groupId !== null) ? parseInt(groupId, 10) : -1
+        if (isNaN(gid)) gid = -1
         try {
-            var ch = channelManager.getConversation(luid, target)
-            if (ch) {
-                ch.sendMessage(trimmed)
-                return true
-            }
+            // Mirror Sailfish OS jolla-messages: createOutgoingMessageEvent ensures the thread exists
+            // immediately in commhistory.db (visible in MainPage) and binds eventId to the sent SMS.
+            groupManager.createOutgoingMessageEvent(gid, luid, target, trimmed, function(eventId) {
+                try {
+                    var ch = channelManager.getConversation(luid, target)
+                    if (ch) {
+                        ch.sendMessage(trimmed, eventId)
+                    } else {
+                        console.warn("FishMessage sendSms: getConversation returned null for", luid, target)
+                    }
+                } catch (innerErr) {
+                    console.warn("FishMessage sendSms callback error:", innerErr)
+                }
+            })
+            return true
         } catch (e) {
             console.warn("FishMessage sendSms error:", e)
         }

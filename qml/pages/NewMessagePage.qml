@@ -62,7 +62,7 @@ Page {
     }
 
     function sendMessage() {
-        var recipient = recipientField.text.trim()
+        var recipient = appWindow.normalizePhoneNumber(recipientField.text)
         var txt = bodyInput.text
         var hasAtt = attachedPath.length > 0
         if (recipient.length === 0) {
@@ -76,7 +76,7 @@ Page {
         errorText = ""
         var ok = hasAtt
                  ? appWindow.sendMms([recipient], attachedPath, txt)
-                 : appWindow.sendSms(appWindow.defaultLocalUid(), recipient, txt)
+                 : appWindow.sendSms(appWindow.defaultLocalUid(), recipient, txt, -1)
         if (ok) {
             pageStack.pop()
         } else {
@@ -127,7 +127,7 @@ Page {
         }
         clip: true
         cacheBuffer: 200
-        model: recipientField.text.trim().length > 0 ? contactsModel : null
+        model: contactsModel
 
         delegate: BackgroundItem {
             width: contactList.width
@@ -137,7 +137,7 @@ Page {
                                       : ""
             visible: phoneNum.length > 0
             onClicked: {
-                recipientField.text = phoneNum
+                recipientField.text = appWindow.normalizePhoneNumber(phoneNum)
                 bodyInput.forceActiveFocus()
             }
 

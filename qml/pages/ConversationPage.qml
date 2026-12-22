@@ -324,7 +324,11 @@ Page {
                 showToast(appWindow.tr("mms_send_failed"))
             }
         } else {
-            ok = appWindow.sendSms(localUid, remoteUid, txt)
+            var gid = -1
+            if (contactGroup && contactGroup.groups && contactGroup.groups.length > 0 && contactGroup.groups[0].id !== undefined) {
+                gid = contactGroup.groups[0].id
+            }
+            ok = appWindow.sendSms(localUid, remoteUid, txt, gid)
             if (ok) {
                 messageInput.text = ""
             } else {

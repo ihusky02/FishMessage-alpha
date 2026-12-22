@@ -182,6 +182,10 @@ Page {
                 }
             }
             MenuItem {
+                text: appWindow.tr("sg_menu")
+                onClicked: pageStack.push(appWindow.pageUrl("pages/SecureGroupsPage.qml"))
+            }
+            MenuItem {
                 text: appWindow.tr("new_message")
                 onClicked: pageStack.push(appWindow.pageUrl("pages/NewMessagePage.qml"))
             }
