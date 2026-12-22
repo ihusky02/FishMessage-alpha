@@ -194,6 +194,31 @@ Page {
         selectedCount = 0
     }
 
+    function extractOtpPreview(text) {
+        if (!text) return ""
+        var s = String(text)
+        var gm = s.match(/\bG-([0-9]{4,8})\b/)
+        if (gm && gm[1]) return gm[1]
+        if (!/(kod|code|weryfik|verif|otp|pin|2fa|logow|potwierdz|jednoraz|security|haslo|hasło|auth|token|passcode|login|google|bank|blik|autoryz)/i.test(s)) {
+            return ""
+        }
+        var clean = s.replace(/https?:\/\/\S+/g, " ").replace(/\+[0-9][0-9\s-]{7,}/g, " ")
+        var m = clean.match(/(?:^|[^0-9A-Za-z])([0-9]{6})(?:[^0-9A-Za-z]|$)/)
+        if (m && m[1]) return m[1]
+        var m2 = clean.match(/(?:^|[^0-9A-Za-z])([0-9]{4,8})(?:[^0-9A-Za-z]|$)/)
+        return (m2 && m2[1]) ? m2[1] : ""
+    }
+
+    function sendOtpToTechWeb(code) {
+        if (!code || !/^[0-9]{4,8}$/.test(code)) return
+        var sender = convPage.conversationTitle || convPage.remoteUid || "SMS"
+        appWindow.callBackend("publish_otp_handoff", [code, sender], function(res) {
+            if (res && res.ok) {
+                showToast("Tech-Web OTP: " + res.code)
+            }
+        })
+    }
+
     function deleteSelectedMessages() {
         var keys = Object.keys(selectedMap)
         if (keys.length === 0) return
@@ -506,6 +531,34 @@ Page {
                                 font.pixelSize: Theme.fontSizeSmall
                                 color: Theme.primaryColor
                                 wrapMode: Text.Wrap
+                            }
+
+                            BackgroundItem {
+                                property string otpCode: (!bubbleWrap.isOutbound && !convPage.selectionMode && model.freeText)
+                                                         ? convPage.extractOtpPreview(model.freeText)
+                                                         : ""
+                                visible: otpCode.length >= 4
+                                width: parent.width
+                                height: visible ? (Theme.itemSizeExtraSmall * 0.85) : 0
+                                onClicked: convPage.sendOtpToTechWeb(otpCode)
+
+                                Rectangle {
+                                    anchors.fill: parent
+                                    radius: Theme.paddingSmall
+                                    color: parent.highlighted
+                                           ? Theme.rgba("#00e5ff", 0.34)
+                                           : Theme.rgba("#00e5ff", 0.16)
+                                    border.width: 1
+                                    border.color: Theme.rgba("#00e5ff", 0.55)
+
+                                    Label {
+                                        anchors.centerIn: parent
+                                        text: "Tech-Web: " + parent.parent.otpCode
+                                        font.pixelSize: Theme.fontSizeExtraSmall
+                                        font.bold: true
+                                        color: "#00e5ff"
+                                    }
+                                }
                             }
 
                             Label {

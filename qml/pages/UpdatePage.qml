@@ -4,6 +4,21 @@ import Sailfish.Silica 1.0
 Page {
     id: updatePage
 
+    property string activeChannel: "stable"
+    property string activeRepo: "ihusky02/FishMessage"
+
+    function refreshChannel() {
+        appWindow.callBackend("get_update_channel", [], function(res) {
+            if (res && res.channel) {
+                updatePage.activeChannel = res.channel
+                updatePage.activeRepo = res.repo || "ihusky02/FishMessage"
+                channelCombo.currentIndex = (res.channel === "alpha") ? 1 : 0
+            }
+        })
+    }
+
+    Component.onCompleted: refreshChannel()
+
     SilicaFlickable {
         anchors.fill: parent
         contentHeight: col.height + Theme.paddingLarge
@@ -30,7 +45,37 @@ Page {
 
             DetailItem {
                 label: appWindow.tr("github_repo")
-                value: "ihusky02/FishMessage"
+                value: updatePage.activeRepo
+            }
+
+            ComboBox {
+                id: channelCombo
+                label: "Channel"
+                currentIndex: updatePage.activeChannel === "alpha" ? 1 : 0
+                menu: ContextMenu {
+                    MenuItem {
+                        text: "Stable (ihusky02/FishMessage)"
+                        onClicked: {
+                            appWindow.callBackend("set_update_channel", ["stable"], function(res) {
+                                if (res) {
+                                    updatePage.activeChannel = res.channel
+                                    updatePage.activeRepo = res.repo
+                                }
+                            })
+                        }
+                    }
+                    MenuItem {
+                        text: "Alpha (ihusky02/FishMessage-alpha)"
+                        onClicked: {
+                            appWindow.callBackend("set_update_channel", ["alpha"], function(res) {
+                                if (res) {
+                                    updatePage.activeChannel = res.channel
+                                    updatePage.activeRepo = res.repo
+                                }
+                            })
+                        }
+                    }
+                }
             }
 
             DetailItem {

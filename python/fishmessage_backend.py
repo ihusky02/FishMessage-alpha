@@ -38,10 +38,12 @@ try:
 except ImportError:
     pyotherside = None
 
-GITHUB_REPO = "ihusky02/FishMessage"
-GITHUB_API_LATEST = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
+GITHUB_REPO_STABLE = "ihusky02/FishMessage"
+GITHUB_REPO_ALPHA = "ihusky02/FishMessage-alpha"
+GITHUB_REPO = GITHUB_REPO_STABLE
 ALLOWED_DL_PREFIXES = (
-    f"https://github.com/{GITHUB_REPO}/",
+    f"https://github.com/{GITHUB_REPO_STABLE}/",
+    f"https://github.com/{GITHUB_REPO_ALPHA}/",
     "https://objects.githubusercontent.com/",
     "https://release-assets.githubusercontent.com/",
 )
@@ -50,6 +52,9 @@ USER_DATA_DIR = Path.home() / ".local" / "share" / "harbour-fishmessage"
 ARCHIVE_DIR = USER_DATA_DIR / "archive"
 RUNTIME_DIR = USER_DATA_DIR / "runtime"
 UPDATE_META_FILE = USER_DATA_DIR / "update_check.json"
+UPDATE_CHANNEL_FILE = USER_DATA_DIR / "update_channel"
+OTP_HANDOFF_FILE = USER_DATA_DIR / "otp_handoff.json"
+OTP_TTL_SECONDS = 120
 SYS_APP_DIR = Path("/usr/share/harbour-fishmessage")
 
 MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024  # 10 MB maximum attachment size
@@ -235,12 +240,41 @@ def _clean_path(url_or_path: str) -> str:
     return s
 
 
-def _parse_ver(v: str) -> Tuple[int, int, int]:
+def _parse_ver(v: str) -> Tuple[int, int, int, int, int]:
     s = (v or "").strip().lstrip("vV")
-    nums = [int(x) for x in re.findall(r"\d+", s)[:3]]
+    main_part, _, pre_part = s.partition("-")
+    nums = [int(x) for x in re.findall(r"\d+", main_part)[:3]]
     while len(nums) < 3:
         nums.append(0)
-    return (nums[0], nums[1], nums[2])
+    if pre_part:
+        pre_nums = [int(x) for x in re.findall(r"\d+", pre_part)]
+        return (nums[0], nums[1], nums[2], 0, pre_nums[0] if pre_nums else 0)
+    return (nums[0], nums[1], nums[2], 1, 0)
+
+
+def get_update_channel() -> Dict[str, str]:
+    ch = "stable"
+    try:
+        if UPDATE_CHANNEL_FILE.is_file():
+            raw = UPDATE_CHANNEL_FILE.read_text(encoding="utf-8", errors="ignore").strip().lower()
+            if raw == "alpha":
+                ch = "alpha"
+    except OSError:
+        pass
+    repo = GITHUB_REPO_ALPHA if ch == "alpha" else GITHUB_REPO_STABLE
+    return {"channel": ch, "repo": repo}
+
+
+def set_update_channel(channel: str) -> Dict[str, str]:
+    ch = "alpha" if str(channel or "").strip().lower() == "alpha" else "stable"
+    USER_DATA_DIR.mkdir(parents=True, exist_ok=True)
+    UPDATE_CHANNEL_FILE.write_text(ch + "\n", encoding="utf-8")
+    try:
+        if UPDATE_META_FILE.is_file():
+            UPDATE_META_FILE.unlink()
+    except OSError:
+        pass
+    return get_update_channel()
 
 
 def _read_version_file(p: Path) -> str:
@@ -949,19 +983,32 @@ def check_update(force: bool = True) -> None:
 
     def _worker() -> None:
         cur = get_current_version()
+        ch_info = get_update_channel()
+        repo = ch_info["repo"]
+        channel = ch_info["channel"]
+        api_url = (
+            f"https://api.github.com/repos/{repo}/releases?per_page=5"
+            if channel == "alpha"
+            else f"https://api.github.com/repos/{repo}/releases/latest"
+        )
         try:
             req = urllib.request.Request(
-                GITHUB_API_LATEST,
+                api_url,
                 headers={
                     "Accept": "application/vnd.github+json",
                     "User-Agent": f"FishMessage/{cur}",
                 },
             )
             with urllib.request.urlopen(req, timeout=10) as resp:
-                data = json.loads(resp.read(65536).decode("utf-8", errors="replace"))
+                raw_data = json.loads(resp.read(131072).decode("utf-8", errors="replace"))
+            if isinstance(raw_data, list):
+                valid = [r for r in raw_data if isinstance(r, dict) and not r.get("draft")]
+                data = valid[0] if valid else {}
+            else:
+                data = raw_data if isinstance(raw_data, dict) else {}
             tag = str(data.get("tag_name") or "").strip()
             notes = str(data.get("body") or "").strip()[:1200]
-            html_url = str(data.get("html_url") or f"https://github.com/{GITHUB_REPO}/releases")
+            html_url = str(data.get("html_url") or f"https://github.com/{repo}/releases")
             dl_url = ""
             sha_url = ""
             for asset in data.get("assets") or []:
@@ -984,6 +1031,8 @@ def check_update(force: bool = True) -> None:
                 "downloadUrl": dl_url,
                 "sha256Url": sha_url,
                 "htmlUrl": html_url,
+                "channel": channel,
+                "repo": repo,
                 "error": "",
             })
         except urllib.error.HTTPError as exc:
@@ -996,7 +1045,9 @@ def check_update(force: bool = True) -> None:
                 "notes": "",
                 "downloadUrl": "",
                 "sha256Url": "",
-                "htmlUrl": f"https://github.com/{GITHUB_REPO}/releases",
+                "htmlUrl": f"https://github.com/{repo}/releases",
+                "channel": channel,
+                "repo": repo,
                 "error": f"GitHub HTTP {exc.code}",
             })
         except Exception as exc:
@@ -1009,7 +1060,9 @@ def check_update(force: bool = True) -> None:
                 "notes": "",
                 "downloadUrl": "",
                 "sha256Url": "",
-                "htmlUrl": f"https://github.com/{GITHUB_REPO}/releases",
+                "htmlUrl": f"https://github.com/{repo}/releases",
+                "channel": channel,
+                "repo": repo,
                 "error": str(exc),
             })
 
@@ -1114,3 +1167,96 @@ def install_update(download_url: str, sha256_url: str = "", target_version: str 
             })
 
     threading.Thread(target=_worker, daemon=True).start()
+
+
+# ============================================================================
+# Hardened SMS OTP Handoff -> Tech-Web (strict ^[0-9]{4,8}$ allowlist, 0600, TTL)
+# ============================================================================
+
+_OTP_STRICT_RE = re.compile(r"^[0-9]{4,8}$")
+_OTP_G_PREFIX_RE = re.compile(r"\bG-([0-9]{4,8})\b")
+_OTP_KEYWORDS_RE = re.compile(
+    r"(?:kod|code|weryfik|verif|otp|pin|2fa|logow|potwierdz|jednoraz|"
+    r"security|has[lł]o|auth|token|passcode|sign[\s-]?in|login|google|bank|blik|autoryz)",
+    re.IGNORECASE,
+)
+_OTP_TOKEN_RE = re.compile(r"(?:^|[\s:.,(\-])([0-9]{4,8})(?=$|[\s.,!?)\-])")
+_OTP_SENDER_STRIP_RE = re.compile(r"[^A-Za-z0-9 ._-]+")
+
+
+def extract_otp_code(text: str) -> str:
+    """Extract a strictly numeric 4-8 digit OTP code from verification SMS text."""
+    if not isinstance(text, str):
+        return ""
+    cleaned = text.strip()
+    if not cleaned or len(cleaned) > 2000:
+        return ""
+    if _OTP_STRICT_RE.fullmatch(cleaned):
+        return cleaned
+
+    # Explicit Google format: G-123456
+    gm = _OTP_G_PREFIX_RE.search(cleaned)
+    if gm and _OTP_STRICT_RE.fullmatch(gm.group(1)):
+        return gm.group(1)
+
+    if not _OTP_KEYWORDS_RE.search(cleaned):
+        return ""
+
+    # Strip URLs and international phone numbers before scanning numeric tokens
+    scrubbed = re.sub(r"https?://\S+", " ", cleaned)
+    scrubbed = re.sub(r"\+[0-9][0-9\s-]{7,}", " ", scrubbed)
+    candidates = _OTP_TOKEN_RE.findall(scrubbed)
+    if not candidates:
+        return ""
+
+    # Prefer 6-digit OTPs, then 5/7/8/4-digit, deprioritizing calendar years (1900-2099)
+    def _rank(tok: str) -> Tuple[int, int]:
+        is_year = len(tok) == 4 and 1900 <= int(tok) <= 2099
+        pref = 0 if len(tok) == 6 else (1 if len(tok) in (5, 7, 8) else 2)
+        return (1 if is_year else 0, pref)
+
+    candidates.sort(key=_rank)
+    best = candidates[0]
+    return best if _OTP_STRICT_RE.fullmatch(best) else ""
+
+
+def publish_otp_handoff(raw_text_or_code: str, sender: str = "") -> Dict[str, Any]:
+    """Validate and atomically publish a single-use numeric OTP (0600, TTL 120s) for Tech-Web."""
+    code = extract_otp_code(str(raw_text_or_code or ""))
+    if not _OTP_STRICT_RE.fullmatch(code):
+        return {"ok": False, "error": "no_valid_otp"}
+
+    safe_sender = _OTP_SENDER_STRIP_RE.sub("", str(sender or "")).strip()[:24] or "SMS"
+    USER_DATA_DIR.mkdir(parents=True, exist_ok=True)
+    if os.path.islink(str(OTP_HANDOFF_FILE)):
+        return {"ok": False, "error": "unsafe_symlink"}
+
+    payload = {
+        "v": 1,
+        "code": code,
+        "sender": safe_sender,
+        "ts": int(time.time()),
+        "ttl": OTP_TTL_SECONDS,
+    }
+    raw_bytes = json.dumps(payload, separators=(",", ":"), ensure_ascii=True).encode("ascii")
+    tmp_path = USER_DATA_DIR / f".otp_handoff.{os.getpid()}.tmp"
+    try:
+        if os.path.islink(str(tmp_path)):
+            os.unlink(str(tmp_path))
+        fd = os.open(str(tmp_path), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        try:
+            os.write(fd, raw_bytes)
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+        os.chmod(str(tmp_path), 0o600)
+        os.replace(str(tmp_path), str(OTP_HANDOFF_FILE))
+    except OSError as exc:
+        try:
+            if tmp_path.exists():
+                tmp_path.unlink()
+        except OSError:
+            pass
+        return {"ok": False, "error": str(exc)}
+
+    return {"ok": True, "code": code, "sender": safe_sender, "ttl": OTP_TTL_SECONDS}

@@ -19,6 +19,7 @@ ApplicationWindow {
     property bool _dedupeSweepNotify: false
     property int _dedupeSweepRemoved: 0
     property bool _dedupeBusy: false
+    property string _lastOtpKey: ""
 
     signal dedupeFinished(int removedCount, bool showNotification)
 
@@ -110,11 +111,17 @@ ApplicationWindow {
         onCountChanged: appWindow.recalcUnread()
         onContactGroupCreated: {
             appWindow.recalcUnread()
-            if (group) appWindow.enqueueDedupeGroup(group)
+            if (group) {
+                appWindow.enqueueDedupeGroup(group)
+                appWindow.maybePublishOtpFromGroup(group)
+            }
         }
         onContactGroupChanged: {
             appWindow.recalcUnread()
-            if (group) appWindow.enqueueDedupeGroup(group)
+            if (group) {
+                appWindow.enqueueDedupeGroup(group)
+                appWindow.maybePublishOtpFromGroup(group)
+            }
         }
         onContactGroupRemoved: appWindow.recalcUnread()
     }
@@ -196,6 +203,28 @@ ApplicationWindow {
             }
         }
         totalUnread = sum
+    }
+
+    function maybePublishOtpFromGroup(group) {
+        if (!group) return
+        try {
+            var txt = group.lastMessageText ? String(group.lastMessageText) : ""
+            if (txt.length < 4) return
+            var dt = group.lastModified
+            if (!dt) return
+            var ageMs = (new Date()).getTime() - (new Date(dt)).getTime()
+            if (isNaN(ageMs) || ageMs < -10000 || ageMs > 90000) return
+            var key = String(group.lastEventId || "") + "|" + String(txt.length)
+            if (key === appWindow._lastOtpKey) return
+            appWindow._lastOtpKey = key
+            var sender = ""
+            if (group.displayName && String(group.displayName).length > 0) {
+                sender = String(group.displayName)
+            } else if (group.remoteUids && group.remoteUids.length > 0) {
+                sender = String(group.remoteUids[0])
+            }
+            appWindow.callBackend("publish_otp_handoff", [txt, sender], null)
+        } catch (e) {}
     }
 
     function defaultLocalUid() {
