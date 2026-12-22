@@ -47,6 +47,10 @@ devel-su ./install.sh
 ### Updating
 Open **FishMessage → Pull down → Updates & About → Check for updates** and tap **Download & install** whenever a new release tag is published on GitHub.
 
+## Built with AI & Vibe Coding
+
+**FishMessage** is actively developed through human-guided **vibe coding** powered by artificial intelligence — specifically **Antigravity**, the agentic AI assistant by Google DeepMind. Architecture, iterative feature design, debugging, and live hardware testing on Sailfish OS are carried out collaboratively between the project author and AI, with every release tested directly on real hardware before shipping.
+
 ## License
 
 Licensed under the **GNU General Public License v3.0 or later (`GPL-3.0-or-later`)** — see [`LICENSE`](LICENSE).
