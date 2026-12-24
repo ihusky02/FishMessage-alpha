@@ -7,6 +7,6 @@ Exec=sailfish-qml harbour-fishmessage
 Categories=Network;Chat;
 
 [X-Sailjail]
-Permissions=Contacts;Messages;CommunicationHistory;Privileged;Ambience;UserDirs;RemovableMedia;MediaIndexing;Thumbnails;Pictures;Documents;Downloads;Videos;Music;PublicDir;Internet
+Permissions=Contacts;Messages;CommunicationHistory;Privileged;Ambience;UserDirs;RemovableMedia;MediaIndexing;Thumbnails;Pictures;Documents;Downloads;Videos;Music;PublicDir;Internet;TechSuite
 OrganizationName=org.fishmessage
 ApplicationName=FishMessage

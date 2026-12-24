@@ -1,0 +1,6 @@
+# -*- mode: sh -*-
+# x-sailjail-description = TechSuite local app integration
+# x-sailjail-long-description = Allows TechSuite apps (Tech-Calendar, FishMessage, Tech-Web) to exchange Universal Intents locally via Session D-Bus (org.techsuite.*).
+
+dbus-user.own org.techsuite.*
+dbus-user.talk org.techsuite.*

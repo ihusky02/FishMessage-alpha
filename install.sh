@@ -33,12 +33,18 @@ mkdir -p \
     "/usr/share/${APP_NAME}/qml/pages" \
     "/usr/share/${APP_NAME}/qml/cover" \
     "/usr/share/${APP_NAME}/python" \
-    /usr/share/applications
+    /usr/share/applications \
+    /etc/sailjail/permissions
 
 cp -a "${APP_DIR}/qml/"* "/usr/share/${APP_NAME}/qml/"
 cp -a "${APP_DIR}/python/"* "/usr/share/${APP_NAME}/python/"
 cp -a "${APP_DIR}/VERSION" "/usr/share/${APP_NAME}/VERSION"
 cp -a "${APP_DIR}/${APP_NAME}.desktop" "/usr/share/applications/${APP_NAME}.desktop"
+
+if [ -f "${APP_DIR}/sailjail/TechSuite.permission" ]; then
+    cp -a "${APP_DIR}/sailjail/TechSuite.permission" /etc/sailjail/permissions/TechSuite.permission
+    chmod 0644 /etc/sailjail/permissions/TechSuite.permission
+fi
 
 for sz in 86 108 128 172; do
     if [ -f "${APP_DIR}/icons/${APP_NAME}-${sz}.png" ]; then
