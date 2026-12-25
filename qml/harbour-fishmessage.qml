@@ -11,7 +11,7 @@ import "cover"
 ApplicationWindow {
     id: appWindow
 
-    property string appVersion: "0.2.1"
+    property string appVersion: "0.2.2-alpha.5"
     property string uiLang: I18n.detectLang(Qt.locale().name)
 
     property var _deletedEventIds: ({})

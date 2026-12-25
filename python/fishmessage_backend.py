@@ -254,12 +254,12 @@ def _parse_ver(v: str) -> Tuple[int, int, int, int, int]:
 
 
 def get_update_channel() -> Dict[str, str]:
-    ch = "stable"
+    ch = "alpha" if "-alpha" in get_current_version().lower() else "stable"
     try:
         if UPDATE_CHANNEL_FILE.is_file():
             raw = UPDATE_CHANNEL_FILE.read_text(encoding="utf-8", errors="ignore").strip().lower()
-            if raw == "alpha":
-                ch = "alpha"
+            if raw in ("stable", "alpha"):
+                ch = raw
     except OSError:
         pass
     repo = GITHUB_REPO_ALPHA if ch == "alpha" else GITHUB_REPO_STABLE
