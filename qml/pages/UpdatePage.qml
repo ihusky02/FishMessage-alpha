@@ -35,7 +35,7 @@ Page {
             }
 
             SectionHeader {
-                text: "FishMessage"
+                text: "Tech-Message"
             }
 
             DetailItem {

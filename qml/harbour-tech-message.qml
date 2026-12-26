@@ -11,6 +11,8 @@ import "cover"
 ApplicationWindow {
     id: appWindow
 
+    // Immutable Tech Suite package identifier — DO NOT CHANGE across releases
+    readonly property string techAppId: "tech.message.com.pl"
     property string appVersion: "0.2.2-alpha.5"
     property string uiLang: I18n.detectLang(Qt.locale().name)
 
@@ -63,8 +65,8 @@ ApplicationWindow {
         return info.error || tr("attach_failed")
     }
 
-    // Prefer auto-updated QML in ~/.local/share/harbour-fishmessage/runtime/qml/ when installed
-    property string _userRuntimeQml: "file://" + StandardPaths.genericData + "/harbour-fishmessage/runtime/qml/"
+    // Prefer auto-updated QML in ~/.local/share/harbour-tech-message/runtime/qml/ when installed
+    property string _userRuntimeQml: "file://" + StandardPaths.genericData + "/harbour-tech-message/runtime/qml/"
     property bool useUserRuntime: false
 
     function pageUrl(relPath) {
@@ -98,7 +100,7 @@ ApplicationWindow {
     // Native C++ Sailfish messaging engine (shared, low-RAM, live-synced with commhistoryd)
     TelepathyChannelManager {
         id: channelManager
-        handlerName: "org.sailfishos.FishMessage"
+        handlerName: "org.sailfishos.TechMessage"
     }
 
     CommGroupManager {
@@ -316,15 +318,15 @@ ApplicationWindow {
                     if (ch) {
                         ch.sendMessage(trimmed, eventId)
                     } else {
-                        console.warn("FishMessage sendSms: getConversation returned null for", luid, target)
+                        console.warn("Tech-Message sendSms: getConversation returned null for", luid, target)
                     }
                 } catch (innerErr) {
-                    console.warn("FishMessage sendSms callback error:", innerErr)
+                    console.warn("Tech-Message sendSms callback error:", innerErr)
                 }
             })
             return true
         } catch (e) {
-            console.warn("FishMessage sendSms error:", e)
+            console.warn("Tech-Message sendSms error:", e)
         }
         return false
     }
@@ -355,7 +357,7 @@ ApplicationWindow {
             }
             return true
         } catch (e) {
-            console.warn("FishMessage sendMms error:", e)
+            console.warn("Tech-Message sendMms error:", e)
             return false
         }
     }
@@ -374,12 +376,12 @@ ApplicationWindow {
             if (initialized) return
             initialized = true
 
-            var userPy = StandardPaths.genericData + "/harbour-fishmessage/runtime/python"
+            var userPy = StandardPaths.genericData + "/harbour-tech-message/runtime/python"
             addImportPath(userPy)
             var relUrl = Qt.resolvedUrl("../python").toString()
             var relPath = relUrl.indexOf("file://") === 0 ? relUrl.slice(7) : relUrl
             addImportPath(relPath)
-            addImportPath("/usr/share/harbour-fishmessage/python")
+            addImportPath("/usr/share/harbour-tech-message/python")
 
             setHandler("updateCheckFinished", function(res) {
                 appWindow.updateChecking = false
@@ -431,13 +433,13 @@ ApplicationWindow {
                 }
             })
 
-            importModule("fishmessage_backend", function() {
+            importModule("techmessage_backend", function() {
                 appWindow.backendLoaded = true
-                call("fishmessage_backend.get_current_version", [], function(v) {
+                call("techmessage_backend.get_current_version", [], function(v) {
                     if (v) appWindow.appVersion = v
                 })
                 // Fallback locale sync from /etc/locale.conf if Qt.locale() reports C/en
-                call("fishmessage_backend.get_system_language", [], function(sysLang) {
+                call("techmessage_backend.get_system_language", [], function(sysLang) {
                     if (sysLang && appWindow.uiLang === "en" && sysLang !== "en") {
                         appWindow.uiLang = I18n.detectLang(sysLang)
                     }
@@ -459,7 +461,7 @@ ApplicationWindow {
 
     function callBackend(fn, args, cb) {
         py.ensureLoaded(function() {
-            py.call("fishmessage_backend." + fn, args || [], cb || function() {})
+            py.call("techmessage_backend." + fn, args || [], cb || function() {})
         })
     }
 
@@ -577,7 +579,7 @@ ApplicationWindow {
                 bgDedupeModel.deleteEvent(delId)
                 removed++
             } catch (e4) {
-                console.warn("FishMessage dedupe deleteEvent failed:", delId, e4)
+                console.warn("Tech-Message dedupe deleteEvent failed:", delId, e4)
             }
         }
         return removed

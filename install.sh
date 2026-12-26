@@ -1,6 +1,7 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
-# install.sh - Install FishMessage (harbour-fishmessage) on Sailfish OS
+# install.sh - Install Tech-Message (harbour-tech-message) on Sailfish OS
+# Immutable Tech Suite package identifier: tech.message.com.pl
 #
 # Usage:
 #   Directly on phone:  devel-su sh install.sh   (or simply: sh install.sh)
@@ -8,7 +9,8 @@
 set -eu
 
 APP_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
-APP_NAME="harbour-fishmessage"
+APP_NAME="harbour-tech-message"
+LEGACY_APP_NAME="harbour-fishmessage"
 
 if [ $# -ge 1 ] && [ "$1" != "--local" ]; then
     REMOTE="$1"
@@ -27,7 +29,7 @@ if [ $# -ge 1 ] && [ "$1" != "--local" ]; then
     }
     trap cleanup_ssh EXIT INT TERM
 
-    echo "[1/3] Uploading FishMessage to ${REMOTE}..."
+    echo "[1/3] Uploading Tech-Message to ${REMOTE}..."
     COPYFILE_DISABLE=1 tar -cf - --exclude='.git' --exclude='__pycache__' --exclude='*.pyc' --exclude='.DS_Store' --exclude='._*' -C "${APP_DIR}" . \
         | ssh ${SSH_OPTS} "$REMOTE" "rm -rf /tmp/${APP_NAME}-install && mkdir -p /tmp/${APP_NAME}-install && tar -xf - -C /tmp/${APP_NAME}-install"
 
@@ -53,7 +55,7 @@ if [ "$(id -u)" -ne 0 ]; then
     exit 1
 fi
 
-echo "Installing FishMessage into /usr/share/${APP_NAME}..."
+echo "Installing Tech-Message into /usr/share/${APP_NAME}..."
 mkdir -p \
     "/usr/share/${APP_NAME}/qml/pages" \
     "/usr/share/${APP_NAME}/qml/cover" \
@@ -90,16 +92,32 @@ if ! command -v sailfish-qml >/dev/null 2>&1; then
         || zypper --non-interactive install libsailfishapp-launcher pyotherside-qml-plugin-python3-qt5 || true
 fi
 
+# Migrate legacy harbour-fishmessage installation cleanly if present
+if [ -f "/usr/share/applications/${LEGACY_APP_NAME}.desktop" ]; then
+    rm -f "/usr/share/applications/${LEGACY_APP_NAME}.desktop"
+fi
+for sz in 86 108 128 172; do
+    rm -f "/usr/share/icons/hicolor/${sz}x${sz}/apps/${LEGACY_APP_NAME}.png"
+done
+
 # Refresh desktop & icon cache
 update-desktop-database /usr/share/applications >/dev/null 2>&1 || true
 gtk-update-icon-cache -f /usr/share/icons/hicolor >/dev/null 2>&1 || true
 
-# Clear any older user-runtime override if installing a newer system version
+# Preserve existing user data when migrating from legacy harbour-fishmessage
 DEF_USER="defaultuser"
 [ -d /home/defaultuser ] || DEF_USER="nemo"
-USER_RT="/home/${DEF_USER}/.local/share/${APP_NAME}/runtime"
+LEGACY_DATA="/home/${DEF_USER}/.local/share/${LEGACY_APP_NAME}"
+NEW_DATA="/home/${DEF_USER}/.local/share/${APP_NAME}"
+if [ -d "$LEGACY_DATA" ] && [ ! -d "$NEW_DATA" ]; then
+    cp -a "$LEGACY_DATA" "$NEW_DATA"
+    rm -rf "${NEW_DATA}/runtime"
+fi
+
+# Clear any older user-runtime override if installing a newer system version
+USER_RT="${NEW_DATA}/runtime"
 if [ -d "$USER_RT" ]; then
     rm -rf "$USER_RT"
 fi
 
-echo "Done! Launch FishMessage from the Sailfish OS App Grid."
+echo "Done! Launch Tech-Message from the Sailfish OS App Grid."

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""fishmessage_backend.py - Low-RAM on-demand backend for FishMessage (Sailfish OS).
+"""techmessage_backend.py - Low-RAM on-demand backend for Tech-Message (Sailfish OS).
 
 Handles only non-realtime tasks so the main QML/C++ commhistory UI uses minimal RAM:
 1. Archiving multi-selected SMS/MMS messages (+ streaming MMS attachment copies)
@@ -9,7 +9,7 @@ Handles only non-realtime tasks so the main QML/C++ commhistory UI uses minimal 
    Downloads, Documents, android_storage, SD card) and providing a strictly
    sandboxed safe-folder file browser that never exposes system directories
 5. Checking & installing SHA-256-verified updates from GitHub Releases
-   (https://github.com/ihusky02/FishMessage) into ~/.local/share/harbour-fishmessage/runtime/
+   (https://github.com/ihusky02/FishMessage) into ~/.local/share/harbour-tech-message/runtime/
    without requiring root permissions.
 
 Pure Python 3 standard library only (zero extra dependencies, tiny memory footprint).
@@ -39,6 +39,10 @@ try:
 except ImportError:
     pyotherside = None
 
+# Immutable Tech Suite package identifier — DO NOT CHANGE across releases
+TECH_APP_ID = "tech.message.com.pl"
+APP_NAME = "harbour-tech-message"
+
 GITHUB_REPO_STABLE = "ihusky02/FishMessage"
 GITHUB_REPO_ALPHA = "ihusky02/FishMessage-alpha"
 GITHUB_REPO = GITHUB_REPO_STABLE
@@ -49,14 +53,14 @@ ALLOWED_DL_PREFIXES = (
     "https://release-assets.githubusercontent.com/",
 )
 
-USER_DATA_DIR = Path.home() / ".local" / "share" / "harbour-fishmessage"
+USER_DATA_DIR = Path.home() / ".local" / "share" / APP_NAME
 ARCHIVE_DIR = USER_DATA_DIR / "archive"
 RUNTIME_DIR = USER_DATA_DIR / "runtime"
 UPDATE_META_FILE = USER_DATA_DIR / "update_check.json"
 UPDATE_CHANNEL_FILE = USER_DATA_DIR / "update_channel"
 OTP_HANDOFF_FILE = USER_DATA_DIR / "otp_handoff.json"
 OTP_TTL_SECONDS = 120
-SYS_APP_DIR = Path("/usr/share/harbour-fishmessage")
+SYS_APP_DIR = Path("/usr/share") / APP_NAME
 
 MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024  # 10 MB maximum attachment size
 
@@ -772,7 +776,7 @@ def archive_messages(
     remote_uid: str,
     items: List[Dict[str, Any]],
 ) -> Dict[str, Any]:
-    """Archive selected SMS/MMS messages to ~/.local/share/harbour-fishmessage/archive/."""
+    """Archive selected SMS/MMS messages to ~/.local/share/harbour-tech-message/archive/."""
     if not items:
         return {"ok": False, "errorCode": "no_messages", "error": _t("no_messages")}
 
@@ -868,7 +872,7 @@ def archive_messages(
     html_out = (
         f"<!DOCTYPE html><html lang='{html_lib.escape(lang)}'><head><meta charset='utf-8'>"
         "<meta name='viewport' content='width=device-width,initial-scale=1'>"
-        f"<title>FishMessage — {html_lib.escape(meta['title'])}</title>"
+        f"<title>Tech-Message — {html_lib.escape(meta['title'])}</title>"
         "<style>body{font-family:sans-serif;background:#11161c;color:#eef3f7;margin:0;padding:16px}"
         ".hdr{margin-bottom:16px;border-bottom:1px solid #2b3844;padding-bottom:10px}"
         ".row{display:flex;margin:8px 0}.row.sent{justify-content:flex-end}"
@@ -978,7 +982,7 @@ def _save_check_timestamp(latest_tag: str = "") -> None:
 
 
 def check_update(force: bool = True) -> None:
-    """Asynchronously check GitHub Releases for a newer FishMessage tag."""
+    """Asynchronously check GitHub Releases for a newer Tech-Message tag."""
     if not force and not _should_auto_check():
         return
 
@@ -997,7 +1001,7 @@ def check_update(force: bool = True) -> None:
                 api_url,
                 headers={
                     "Accept": "application/vnd.github+json",
-                    "User-Agent": f"FishMessage/{cur}",
+                    "User-Agent": f"Tech-Message/{cur}",
                 },
             )
             with urllib.request.urlopen(req, timeout=10) as resp:
@@ -1015,9 +1019,9 @@ def check_update(force: bool = True) -> None:
             for asset in data.get("assets") or []:
                 name = str(asset.get("name") or "")
                 url = str(asset.get("browser_download_url") or "")
-                if name.endswith(".tar.gz") and "FishMessage" in name:
+                if name.endswith(".tar.gz") and ("Tech-Message" in name or "FishMessage" in name):
                     dl_url = url
-                elif name.endswith(".tar.gz.sha256") and "FishMessage" in name:
+                elif name.endswith(".tar.gz.sha256") and ("Tech-Message" in name or "FishMessage" in name):
                     sha_url = url
 
             _save_check_timestamp(tag)
@@ -1076,7 +1080,7 @@ def _download_streaming(url: str, dst: Path, max_bytes: int = 20 * 1024 * 1024) 
         raise ValueError("Refused untrusted update download URL")
     h = hashlib.sha256()
     total = 0
-    req = urllib.request.Request(url, headers={"User-Agent": f"FishMessage/{get_current_version()}"})
+    req = urllib.request.Request(url, headers={"User-Agent": f"Tech-Message/{get_current_version()}"})
     with urllib.request.urlopen(req, timeout=30) as resp, dst.open("wb") as out:
         while True:
             chunk = resp.read(32768)
@@ -1496,12 +1500,12 @@ def extract_calendar_event_from_sms(
     if clean_phone and clean_phone != clean_sender:
         header_parts.append(clean_phone)
     header = " (" + " • ".join(header_parts) + ")" if header_parts else ""
-    description = (f"FishMessage{header}\n\n{raw}" if raw else f"FishMessage{header}").strip()[:3500]
+    description = (f"Tech-Message{header}\n\n{raw}" if raw else f"Tech-Message{header}").strip()[:3500]
 
     payload: Dict[str, Any] = {
         "v": 1,
         "action": "calendar.draft_event",
-        "sourceApp": "fishmessage",
+        "sourceApp": "tech-message",
         "sourceLabel": clean_sender or clean_phone or "SMS",
         "title": title[:160],
         "location": location[:200],
@@ -1608,7 +1612,7 @@ def send_ics_to_calendar(file_path: str) -> Dict[str, Any]:
     fb_ok, fb_err = _write_calendar_inbox_fallback({
         "v": 1,
         "action": "calendar.draft_event",
-        "sourceApp": "fishmessage",
+        "sourceApp": "tech-message",
         "icsPath": raw_path,
     })
     if fb_ok:

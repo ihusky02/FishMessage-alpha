@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""secure_groups.py - End-to-End Encrypted Group Chat foundation for FishMessage.
+"""secure_groups.py - End-to-End Encrypted Group Chat foundation for Tech-Message.
 
 Zero-dependency cryptographic core (Python 3.8 stdlib + system OpenSSL libcrypto):
 - AES-256-GCM AEAD with strict Associated Data binding (FMG1|<group_id>|<epoch>)
@@ -27,7 +27,9 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-USER_DATA_DIR = Path.home() / ".local" / "share" / "harbour-fishmessage"
+# Immutable Tech Suite package identifier — DO NOT CHANGE across releases
+TECH_APP_ID = "tech.message.com.pl"
+USER_DATA_DIR = Path.home() / ".local" / "share" / "harbour-tech-message"
 GROUPS_STORE_FILE = USER_DATA_DIR / "secure_groups.json"
 
 _GROUP_ID_RE = re.compile(r"^[0-9a-f]{8}$")

@@ -197,7 +197,7 @@ Page {
             PageHeader {
                 title: mainPage.selectionMode
                        ? appWindow.trFmt("selected_count", { count: mainPage.selectedCount })
-                       : "FishMessage"
+                       : "Tech-Message"
                 description: mainPage.statusBanner.length > 0
                              ? mainPage.statusBanner
                              : (appWindow.updateAvailable ? appWindow.trFmt("update_banner", { ver: appWindow.latestVersion }) : "")

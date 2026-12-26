@@ -1,12 +1,14 @@
 [Desktop Entry]
 Type=Application
-Name=FishMessage
+Name=Tech-Message
 Comment=Lightweight native Sailfish OS SMS & MMS client with multi-select delete/archive and inline MMS attachments
-Icon=harbour-fishmessage
-Exec=sailfish-qml harbour-fishmessage
+Icon=harbour-tech-message
+Exec=sailfish-qml harbour-tech-message
 Categories=Network;Chat;
+# Immutable Tech Suite package identifier (do not change)
+X-TechSuite-AppId=tech.message.com.pl
 
 [X-Sailjail]
 Permissions=Contacts;Messages;CommunicationHistory;Privileged;Ambience;UserDirs;RemovableMedia;MediaIndexing;Thumbnails;Pictures;Documents;Downloads;Videos;Music;PublicDir;Internet;TechSuite
-OrganizationName=org.fishmessage
-ApplicationName=FishMessage
+OrganizationName=org.techmessage
+ApplicationName=TechMessage

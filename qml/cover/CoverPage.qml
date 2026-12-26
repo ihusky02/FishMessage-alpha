@@ -27,7 +27,7 @@ CoverBackground {
         Label {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
-            text: "FishMessage"
+            text: "Tech-Message"
             font.pixelSize: Theme.fontSizeMedium
             color: Theme.highlightColor
             truncationMode: TruncationMode.Fade

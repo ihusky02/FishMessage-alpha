@@ -78,7 +78,7 @@ Page {
             title: archivePage.viewingId.length > 0 ? archivePage.viewingTitle : appWindow.tr("archived_messages")
             description: archivePage.viewingId.length > 0
                          ? appWindow.trFmt("loaded_count", { count: archivePage.viewingMessages.length })
-                         : "~/.local/share/harbour-fishmessage/archive/"
+                         : "~/.local/share/harbour-tech-message/archive/"
         }
 
         ViewPlaceholder {
