@@ -66,6 +66,9 @@ mkdir -p \
 cp -a "${APP_DIR}/qml/"* "/usr/share/${APP_NAME}/qml/"
 cp -a "${APP_DIR}/python/"* "/usr/share/${APP_NAME}/python/"
 cp -a "${APP_DIR}/VERSION" "/usr/share/${APP_NAME}/VERSION"
+if [ -f "${APP_DIR}/uninstall.sh" ]; then
+    cp -a "${APP_DIR}/uninstall.sh" "/usr/share/${APP_NAME}/uninstall.sh"
+fi
 cp -a "${APP_DIR}/${APP_NAME}.desktop" "/usr/share/applications/${APP_NAME}.desktop"
 
 if [ -f "${APP_DIR}/sailjail/TechSuite.permission" ]; then
@@ -84,7 +87,10 @@ done
 
 find "/usr/share/${APP_NAME}" -type d -exec chmod 0755 {} +
 find "/usr/share/${APP_NAME}" -type f -exec chmod 0644 {} +
+[ -f "/usr/share/${APP_NAME}/uninstall.sh" ] && chmod 0755 "/usr/share/${APP_NAME}/uninstall.sh"
+chown -R root:root "/usr/share/${APP_NAME}"
 chmod 0644 "/usr/share/applications/${APP_NAME}.desktop"
+chown root:root "/usr/share/applications/${APP_NAME}.desktop"
 
 # Ensure required lightweight runtime packages exist
 if ! command -v sailfish-qml >/dev/null 2>&1; then
@@ -99,6 +105,11 @@ fi
 for sz in 86 108 128 172; do
     rm -f "/usr/share/icons/hicolor/${sz}x${sz}/apps/${LEGACY_APP_NAME}.png"
 done
+
+# Install/update shared Sailfish OS Settings > System > TechApps hub and register Tech-Message plugin
+if [ -f "${APP_DIR}/techapps-settings/install-techapps-hub.sh" ]; then
+    sh "${APP_DIR}/techapps-settings/install-techapps-hub.sh" "${APP_DIR}/techapps-settings"
+fi
 
 # Refresh desktop & icon cache
 update-desktop-database /usr/share/applications >/dev/null 2>&1 || true
