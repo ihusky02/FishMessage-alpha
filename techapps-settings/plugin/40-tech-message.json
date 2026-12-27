@@ -1,0 +1,12 @@
+{
+    "id": "tech-message",
+    "appId": "tech.message.com.pl",
+    "order": 40,
+    "name": "Tech-Message",
+    "package": "harbour-tech-message",
+    "accent": "#ff2a4b",
+    "page": "TechMessageSettingsPage.qml",
+    "helper": "techmessage_settings_helper",
+    "summary_fn": "get_summary",
+    "defaultSummary": "SMS / MMS & E2EE Messaging"
+}
