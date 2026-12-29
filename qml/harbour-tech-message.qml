@@ -1,3 +1,4 @@
+// harbour-tech-message.qml - Root ApplicationWindow orchestrating Sailfish messaging, deduplication, E2EE ingest, and updates.
 import QtQuick 2.0
 import Sailfish.Silica 1.0
 import Sailfish.Messages 1.0
@@ -23,9 +24,15 @@ ApplicationWindow {
     property bool _dedupeBusy: false
     property string _lastOtpKey: ""
     property string _lastGroupEnvKey: ""
+    property var _bulkSmsQueue: []
+    property int _bulkSmsIdx: 0
+    property int _bulkSmsSent: 0
+    property int _bulkSmsTotal: 0
+    property bool _bulkSmsRunning: false
 
     signal dedupeFinished(int removedCount, bool showNotification)
     signal secureGroupsChanged()
+    signal bulkSmsFinished(int sentCount, int totalCount)
 
     property bool updateAvailable: false
     property string latestVersion: ""
@@ -43,6 +50,8 @@ ApplicationWindow {
     property bool backendLoaded: false
     property var _pendingBackendCalls: []
 
+    // === Localization & Error Formatting Helpers ===
+    // Wraps i18n lookups and formats attachment validation errors returned by the Python backend.
     function tr(key) {
         return I18n.tr(uiLang, key)
     }
@@ -65,6 +74,8 @@ ApplicationWindow {
         return info.error || tr("attach_failed")
     }
 
+    // === User Runtime Override Loader ===
+    // Detects hot-updated QML files under ~/.local/share and prefers them over system-installed pages.
     // Prefer auto-updated QML in ~/.local/share/harbour-tech-message/runtime/qml/ when installed
     property string _userRuntimeQml: "file://" + StandardPaths.genericData + "/harbour-tech-message/runtime/qml/"
     property bool useUserRuntime: false
@@ -97,6 +108,8 @@ ApplicationWindow {
     cover: Component { CoverPage {} }
     allowedOrientations: defaultAllowedOrientations
 
+    // === Native Telepathy & CommHistory Models ===
+    // Connects to Sailfish OS commhistoryd for live thread tracking, unread counts, and SMS deduplication.
     // Native C++ Sailfish messaging engine (shared, low-RAM, live-synced with commhistoryd)
     TelepathyChannelManager {
         id: channelManager
@@ -195,10 +208,20 @@ ApplicationWindow {
         onTriggered: appWindow.runFullDedupe(false)
     }
 
+    // Event-driven paced queue for bulk 1-to-1 SMS dispatch (0% CPU when idle; avoids saturating oFono/SIM queue)
+    Timer {
+        id: bulkSmsTimer
+        interval: 180
+        repeat: false
+        onTriggered: appWindow._processNextBulkSms()
+    }
+
     MmsHelper {
         id: mmsHelper
     }
 
+    // === Unread Tracking, OTP Handoff & E2EE Auto-Ingest ===
+    // Recomputes unread badges, forwards fresh OTP codes to Tech-Web, and ingests incoming FMG1 envelopes.
     function recalcUnread() {
         var sum = 0
         var c = groupModel.count
@@ -255,6 +278,8 @@ ApplicationWindow {
         } catch (e) {}
     }
 
+    // === SMS & MMS Dispatch Helpers ===
+    // Normalizes numbers, resolves Telepathy accounts/SIM IMSI, and sends outgoing SMS and MMS messages.
     function normalizePhoneNumber(raw) {
         var s = String(raw || "").trim()
         if (s.length === 0) return ""
@@ -331,6 +356,83 @@ ApplicationWindow {
         return false
     }
 
+    // Deduplicates and normalizes recipient phone numbers in O(n) while preserving user order.
+    function dedupeRecipients(rawList) {
+        var out = []
+        var seen = {}
+        if (!rawList || !rawList.length) return out
+        for (var i = 0; i < rawList.length; i++) {
+            var norm = normalizePhoneNumber(rawList[i])
+            if (norm.length === 0) continue
+            var key = _normalizePhone(norm)
+            if (key.length === 0 || seen[key]) continue
+            seen[key] = true
+            out.push(norm)
+        }
+        return out
+    }
+
+    // Dispatches the same SMS individually (1-to-1) to multiple recipients without creating any group.
+    // Each recipient receives an independent SMS and appears as a separate 1-to-1 thread in MainPage.
+    function sendBulkSms(recipients, text) {
+        var trimmed = (text || "").trim()
+        var targets = dedupeRecipients(recipients)
+        if (trimmed.length === 0 || targets.length === 0) return 0
+
+        var luid = defaultLocalUid()
+        if (!_bulkSmsRunning) {
+            _bulkSmsQueue = []
+            _bulkSmsIdx = 0
+            _bulkSmsSent = 0
+            _bulkSmsTotal = 0
+        }
+        for (var i = 0; i < targets.length; i++) {
+            _bulkSmsQueue.push({
+                "localUid": luid,
+                "remoteUid": targets[i],
+                "text": trimmed
+            })
+        }
+        _bulkSmsTotal += targets.length
+        if (!_bulkSmsRunning) {
+            _bulkSmsRunning = true
+            _processNextBulkSms()
+        }
+        return targets.length
+    }
+
+    function _processNextBulkSms() {
+        if (_bulkSmsIdx >= _bulkSmsQueue.length) {
+            var sent = _bulkSmsSent
+            var total = _bulkSmsTotal
+            _bulkSmsQueue = []
+            _bulkSmsIdx = 0
+            _bulkSmsRunning = false
+            _bulkSmsSent = 0
+            _bulkSmsTotal = 0
+            bulkSmsFinished(sent, total)
+            return
+        }
+        var item = _bulkSmsQueue[_bulkSmsIdx]
+        _bulkSmsQueue[_bulkSmsIdx] = null
+        _bulkSmsIdx += 1
+        if (item && sendSms(item.localUid, item.remoteUid, item.text, -1)) {
+            _bulkSmsSent += 1
+        }
+        if (_bulkSmsIdx < _bulkSmsQueue.length) {
+            bulkSmsTimer.restart()
+        } else {
+            var doneSent = _bulkSmsSent
+            var doneTotal = _bulkSmsTotal
+            _bulkSmsQueue = []
+            _bulkSmsIdx = 0
+            _bulkSmsRunning = false
+            _bulkSmsSent = 0
+            _bulkSmsTotal = 0
+            bulkSmsFinished(doneSent, doneTotal)
+        }
+    }
+
     function sendMms(remoteUids, filePath, text) {
         var recipients = Array.isArray(remoteUids) ? remoteUids : [String(remoteUids || "").trim()]
         recipients = recipients.filter(function(r) { return r && r.length > 0 })
@@ -362,6 +464,8 @@ ApplicationWindow {
         }
     }
 
+    // === Lazy PyOtherSide Backend & Auto-Updater ===
+    // Loads techmessage_backend.py on demand to keep startup RAM low and handle GitHub update events.
     // Lazy Python helper: stays unloaded (0 KB Python RAM) until archive/attachment/update is actually used
     Python {
         id: py
@@ -490,6 +594,8 @@ ApplicationWindow {
         })
     }
 
+    // === Inbound SMS Deduplication Engine ===
+    // Queues conversation groups and deletes carrier-retransmitted duplicate SMS entries via libcommhistory.
     function _normalizePhone(num) {
         var s = String(num || "").trim()
         if (s.length === 0) return ""
@@ -650,6 +756,8 @@ ApplicationWindow {
         _startNextDedupeGroup()
     }
 
+    // === Date Formatting & Startup Update Check ===
+    // Formats timestamps for thread lists/detail views and triggers a gentle daily update check on launch.
     function formatShortTime(dt) {
         if (!dt) return ""
         try {

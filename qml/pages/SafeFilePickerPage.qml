@@ -1,9 +1,12 @@
+// SafeFilePickerPage.qml - Sandboxed file browser limited to user-safe directories for MMS attachments.
 import QtQuick 2.0
 import Sailfish.Silica 1.0
 
 Page {
     id: filePickerPage
 
+    // === Browser State & Directory Entries ===
+    // Tracks navigation breadcrumbs, current directory metadata, and transformed list items.
     signal fileSelected(string filePath)
 
     property bool loading: true
@@ -17,6 +20,8 @@ Page {
     property string statusHint: ""
     property var entries: []
 
+    // === Directory Loading & Entry Transformation ===
+    // Requests safe folder listings from Python and maps file types to Sailfish theme icons.
     function _rebuildEntries(res) {
         var list = []
         if (res.canGoUp) {
@@ -111,6 +116,8 @@ Page {
         gc()
     }
 
+    // === File & Folder List View ===
+    // Displays navigable directories, image thumbnails, size warnings, and selection actions.
     SilicaListView {
         id: listView
         anchors.fill: parent

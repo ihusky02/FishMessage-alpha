@@ -1,9 +1,12 @@
+// SafeImagePickerPage.qml - Paginated photo grid restricted to safe user media folders for MMS attachments.
 import QtQuick 2.0
 import Sailfish.Silica 1.0
 
 Page {
     id: photoPickerPage
 
+    // === Gallery Pagination & Filter State ===
+    // Tracks active folder category, paginated image batches, and size-limit notification banners.
     signal fileSelected(string filePath)
 
     property bool loading: true
@@ -17,6 +20,8 @@ Page {
     readonly property int pageBatchSize: 120
     readonly property int columnCount: isLandscape ? 5 : 3
 
+    // === Backend Image Query Helpers ===
+    // Fetches image batches from Python and switches between safe-folder filter categories.
     function loadImages(reset) {
         if (reset) {
             loading = true
@@ -65,6 +70,8 @@ Page {
         gc()
     }
 
+    // === Header & Category Filter Chip Bar ===
+    // Displays photo scan counts and horizontal filter chips for camera, screenshots, and other folders.
     PageHeader {
         id: hdr
         title: appWindow.tr("select_photo_title")
@@ -128,6 +135,8 @@ Page {
         }
     }
 
+    // === Thumbnail Grid View ===
+    // Renders cropped asynchronous photo tiles with folder/oversize badges and load-more pagination.
     SilicaGridView {
         id: grid
         anchors {

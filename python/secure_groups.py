@@ -27,6 +27,8 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+# === Constants & Store Locking ===
+# Defines app storage paths, FMG1 wire-format regexes, OpenSSL GCM control codes, and thread locking.
 # Immutable Tech Suite package identifier — DO NOT CHANGE across releases
 TECH_APP_ID = "tech.message.com.pl"
 USER_DATA_DIR = Path.home() / ".local" / "share" / "harbour-tech-message"
@@ -46,6 +48,8 @@ _STORE_LOCK = threading.Lock()
 _LIBCRYPTO: Optional[ctypes.CDLL] = None
 
 
+# === OpenSSL libcrypto Loader & Encoding Primitives ===
+# Loads system libcrypto via ctypes and provides URL-safe Base64 and RFC 5869 HKDF-SHA256 helpers.
 def _load_libcrypto() -> ctypes.CDLL:
     global _LIBCRYPTO
     if _LIBCRYPTO is not None:
@@ -129,6 +133,8 @@ def _hkdf_sha256(ikm: bytes, salt: bytes, info: bytes, length: int = 32) -> byte
     return bytes(out[:length])
 
 
+# === AES-256-GCM AEAD Cipher & Safety Fingerprints ===
+# Implements authenticated encryption, decryption, and 64-bit group key verification fingerprints.
 def aead_encrypt(key: bytes, nonce: bytes, plaintext: bytes, aad: bytes) -> Tuple[bytes, bytes]:
     if len(key) != 32 or len(nonce) != 12:
         raise ValueError("AES-256-GCM requires 32-byte key and 12-byte nonce")
@@ -217,6 +223,8 @@ def compute_safety_fingerprint(group_id: str, epoch: int, key_bytes: bytes) -> s
     return f"{digest[0:4]}-{digest[4:8]}-{digest[8:12]}-{digest[12:16]}"
 
 
+# === Input Sanitization & Atomic Store I/O ===
+# Normalizes member lists and reads/writes the 0600-permission JSON store with symlink protection.
 def _sanitize_text(s: str, max_len: int = 2000) -> str:
     return _CTRL_STRIP_RE.sub("", str(s or "")).strip()[:max_len]
 
@@ -292,6 +300,8 @@ def _write_store_locked(data: Dict[str, Any], store_path: Path = GROUPS_STORE_FI
     os.replace(str(tmp), str(store_path))
 
 
+# === Group Lifecycle & Listing API ===
+# Lists groups, creates new encrypted groups with fresh 256-bit keys, and fetches group histories.
 def _group_public_summary(g: Dict[str, Any]) -> Dict[str, Any]:
     gid = str(g.get("id") or "")
     epoch = int(g.get("epoch") or 1)
@@ -382,6 +392,8 @@ def get_secure_group_detail(group_id: str, store_path: Path = GROUPS_STORE_FILE)
     return {"ok": True, "group": summary, "messages": msgs}
 
 
+# === Message Encryption & FMG1 Envelope Ingestion ===
+# Encrypts outgoing messages with per-nonce HKDF keys and decrypts/deduplicates incoming FMG1 envelopes.
 def encrypt_secure_group_message(
     group_id: str,
     plaintext: str,
@@ -537,6 +549,8 @@ def ingest_secure_group_envelope(
     }
 
 
+# === Invites, Key Rotation & Group Management ===
+# Exports/imports FMG1-INV invite tokens, rotates key epochs, switches transport modes, and deletes groups.
 def export_secure_group_invite(group_id: str, store_path: Path = GROUPS_STORE_FILE) -> Dict[str, Any]:
     gid = str(group_id or "").strip().lower()
     if not _GROUP_ID_RE.fullmatch(gid):

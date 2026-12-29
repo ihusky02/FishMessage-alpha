@@ -28,6 +28,8 @@ LOCAL_MODE=0
 KEEP_DATA=0
 REMOTE=""
 
+# === Argument Parsing ===
+# Parses CLI flags for local execution, remote SSH targets, and optional data preservation.
 for arg in "$@"; do
     case "$arg" in
         --local)      LOCAL_MODE=1 ;;
@@ -48,6 +50,8 @@ for arg in "$@"; do
     esac
 done
 
+# === Remote SSH Uninstallation ===
+# Uploads this script to the target device and executes it remotely under root privileges.
 # Remote SSH mode
 if [ "$LOCAL_MODE" -eq 0 ] && [ -n "$REMOTE" ]; then
     case "$REMOTE" in
@@ -74,6 +78,8 @@ if [ "$LOCAL_MODE" -eq 0 ] && [ -n "$REMOTE" ]; then
     exit 0
 fi
 
+# === Privilege Elevation & Self-Relocation ===
+# Elevates via devel-su if needed and relocates the script to /tmp so /usr/share can be removed cleanly.
 # Auto-elevate with devel-su on device
 if [ "$(id -u)" -ne 0 ]; then
     if command -v devel-su >/dev/null 2>&1; then
@@ -109,6 +115,8 @@ DEF_USER="defaultuser"
 [ -d /home/defaultuser ] || DEF_USER="nemo"
 DEF_HOME="/home/${DEF_USER}"
 
+# === Process Termination & System File Removal ===
+# Stops running Tech-Message processes and deletes installed binaries, icons, and legacy entries.
 echo "Uninstalling ${APP_TITLE} (${APP_NAME})..."
 
 # 1. Stop running app instances
@@ -127,6 +135,8 @@ for sz in 86 108 128 172; do
     rm -f "/usr/share/icons/hicolor/${sz}x${sz}/apps/${LEGACY_APP_NAME}.png"
 done
 
+# === Settings Hub & Sailjail Cleanup ===
+# Unregisters the Tech-Message plugin and removes shared hub or permission files when no siblings remain.
 # 3. Remove Tech-Message plugin from TechApps Settings Hub
 APPS_D="/usr/share/techapps-settings/apps.d"
 rm -f \
@@ -150,6 +160,8 @@ if [ ! -d /usr/share/harbour-tech-calendar ] && [ ! -d /usr/share/harbour-tech-w
     rm -f /etc/sailjail/permissions/TechSuite.permission
 fi
 
+# === User Data Purge & Cache Refresh ===
+# Removes per-user data/cache unless --keep-data is set, then refreshes desktop and icon caches.
 # 4. Remove all per-user data, settings, cache, and Sailjail directories (unless --keep-data)
 if [ "$KEEP_DATA" -eq 0 ]; then
     echo "Purging all per-user ${APP_TITLE} data, settings, archives, and cache..."

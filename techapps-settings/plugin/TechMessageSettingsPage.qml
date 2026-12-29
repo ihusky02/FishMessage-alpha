@@ -14,6 +14,8 @@ Page {
         "updateChannel": "stable"
     })
 
+    // === Localization & Settings Bridge ===
+    // Synchronizes UI controls with the Python helper and persists settings patches on change.
     function t(plStr, enStr) {
         return uiLang === "pl" ? plStr : enStr
     }
@@ -46,6 +48,8 @@ Page {
         }
     }
 
+    // === Settings Page Controls ===
+    // Displays the Tech-Message header and release channel selector inside Sailfish OS Settings.
     SilicaFlickable {
         anchors.fill: parent
         contentHeight: col.height + Theme.paddingLarge * 2

@@ -1,9 +1,12 @@
+// UpdatePage.qml - App information, release channel selector, and GitHub self-update page.
 import QtQuick 2.0
 import Sailfish.Silica 1.0
 
 Page {
     id: updatePage
 
+    // === Release Channel State ===
+    // Queries and synchronizes the active Stable/Alpha update channel from the Python backend.
     property string activeChannel: "stable"
     property string activeRepo: "ihusky02/FishMessage"
 
@@ -19,6 +22,8 @@ Page {
 
     Component.onCompleted: refreshChannel()
 
+    // === Version Metadata & Update Controls ===
+    // Displays app details, channel selector, update progress, release notes, and privacy summary.
     SilicaFlickable {
         anchors.fill: parent
         contentHeight: col.height + Theme.paddingLarge

@@ -6,12 +6,16 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Dict
 
+# === Storage Paths ===
+# Points to Tech-Message user data, update channel configuration, and system installation paths.
 TM_DATA = Path.home() / ".local" / "share" / "harbour-tech-message"
 TM_CHANNEL = TM_DATA / "update_channel"
 TM_META = TM_DATA / "update_check.json"
 TM_SYS = Path("/usr/share/harbour-tech-message")
 
 
+# === Version & Channel Persistence ===
+# Reads the active app version and reads or updates the persisted release channel preference.
 def _read_ver() -> str:
     for p in (TM_DATA / "runtime" / "VERSION", TM_SYS / "VERSION"):
         try:
@@ -49,6 +53,8 @@ def _write_channel(channel: str) -> str:
     return ch
 
 
+# === Public Settings & Summary API ===
+# Provides settings read/write endpoints and a compact hub tile summary for the Settings QML page.
 def get_settings() -> Dict[str, Any]:
     return {
         "ok": True,

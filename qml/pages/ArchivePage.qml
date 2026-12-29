@@ -1,9 +1,12 @@
+// ArchivePage.qml - Offline viewer and manager for locally archived SMS/MMS conversation snapshots.
 import QtQuick 2.0
 import Sailfish.Silica 1.0
 
 Page {
     id: archivePage
 
+    // === Archive State & Backend Actions ===
+    // Tracks the archive index or currently open snapshot and paginates archived messages from Python.
     property var archives: []
     property string viewingId: ""
     property string viewingTitle: ""
@@ -50,6 +53,8 @@ Page {
         gc()
     }
 
+    // === Archive Index & Message Reader List ===
+    // Switches between listing saved archives and rendering the paginated messages of a selected archive.
     SilicaListView {
         id: listView
         anchors.fill: parent

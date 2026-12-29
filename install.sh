@@ -12,6 +12,8 @@ APP_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 APP_NAME="harbour-tech-message"
 LEGACY_APP_NAME="harbour-fishmessage"
 
+# === Remote SSH Deployment ===
+# Packages the repository and runs the local installer on a target Sailfish OS device over SSH.
 if [ $# -ge 1 ] && [ "$1" != "--local" ]; then
     REMOTE="$1"
     case "$REMOTE" in
@@ -46,6 +48,8 @@ if [ $# -ge 1 ] && [ "$1" != "--local" ]; then
     exit 0
 fi
 
+# === Privilege Elevation ===
+# Re-executes the installer with root privileges via devel-su when launched directly on the device.
 if [ "$(id -u)" -ne 0 ]; then
     if command -v devel-su >/dev/null 2>&1; then
         echo "Elevating with devel-su (enter your Sailfish OS Developer Mode password)..."
@@ -55,6 +59,8 @@ if [ "$(id -u)" -ne 0 ]; then
     exit 1
 fi
 
+# === System File & Icon Installation ===
+# Copies QML, Python, Sailjail permissions, desktop entries, and app icons into /usr/share.
 echo "Installing Tech-Message into /usr/share/${APP_NAME}..."
 mkdir -p \
     "/usr/share/${APP_NAME}/qml/pages" \
@@ -92,6 +98,8 @@ chown -R root:root "/usr/share/${APP_NAME}"
 chmod 0644 "/usr/share/applications/${APP_NAME}.desktop"
 chown root:root "/usr/share/applications/${APP_NAME}.desktop"
 
+# === Runtime Dependencies & Legacy Migration ===
+# Ensures QML/PyOtherSide packages exist, removes legacy FishMessage launcher files, and registers Settings.
 # Ensure required lightweight runtime packages exist
 if ! command -v sailfish-qml >/dev/null 2>&1; then
     pkcon -y install libsailfishapp-launcher pyotherside-qml-plugin-python3-qt5 2>/dev/null \
@@ -115,6 +123,8 @@ fi
 update-desktop-database /usr/share/applications >/dev/null 2>&1 || true
 gtk-update-icon-cache -f /usr/share/icons/hicolor >/dev/null 2>&1 || true
 
+# === User Data Migration & Cache Cleanup ===
+# Copies legacy user data on first upgrade and clears stale runtime overrides before finishing.
 # Preserve existing user data when migrating from legacy harbour-fishmessage
 DEF_USER="defaultuser"
 [ -d /home/defaultuser ] || DEF_USER="nemo"

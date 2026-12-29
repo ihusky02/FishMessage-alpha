@@ -1,3 +1,4 @@
+// SecureGroupsPage.qml - Management hub for listing, creating, and joining end-to-end encrypted groups.
 import QtQuick 2.0
 import Sailfish.Silica 1.0
 import org.nemomobile.contacts 1.0
@@ -5,6 +6,8 @@ import org.nemomobile.contacts 1.0
 Page {
     id: sgListPage
 
+    // === Group List State & Contact Picker ===
+    // Manages active secure groups, draft member chips, and system contact search during group creation.
     property var groups: []
     property bool showCreatePanel: false
     property bool showJoinPanel: false
@@ -24,6 +27,8 @@ Page {
         onTriggered: sgListPage.bannerText = ""
     }
 
+    // === Group Creation & Invite Join Helpers ===
+    // Calls backend APIs to reload groups, build member lists, create groups, or import FMG1-INV tokens.
     function showToast(msg) {
         bannerText = msg
         bannerTimer.restart()
@@ -110,6 +115,8 @@ Page {
         if (status === PageStatus.Active) reloadGroups()
     }
 
+    // === Groups Hub UI & Inline Create/Join Panels ===
+    // Renders collapsible create/join forms, security notes, and clickable cards for each encrypted group.
     SilicaFlickable {
         anchors.fill: parent
         contentHeight: mainCol.height + Theme.paddingLarge * 2

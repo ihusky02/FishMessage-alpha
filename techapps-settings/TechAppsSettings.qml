@@ -12,6 +12,8 @@ Page {
     property var appsList: []
     property bool loading: true
 
+    // === Localization & Backend Bridge ===
+    // Loads the shared TechApps Python backend and refreshes the installed application overview.
     function t(plStr, enStr) {
         return uiLang === "pl" ? plStr : enStr
     }
@@ -42,6 +44,8 @@ Page {
         }
     }
 
+    // === Settings Hub Layout ===
+    // Renders the hero banner and clickable cards for each discovered Tech Suite settings plugin.
     SilicaFlickable {
         anchors.fill: parent
         contentHeight: mainCol.height + Theme.paddingLarge * 2

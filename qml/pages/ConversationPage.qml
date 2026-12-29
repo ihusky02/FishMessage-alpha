@@ -1,3 +1,4 @@
+// ConversationPage.qml - Individual SMS/MMS thread view with selection, archiving, OTP/calendar handoff, and composer.
 import QtQuick 2.0
 import Sailfish.Silica 1.0
 import org.nemomobile.commhistory 1.0
@@ -5,6 +6,8 @@ import org.nemomobile.commhistory 1.0
 Page {
     id: convPage
 
+    // === Conversation State & CommHistory Model ===
+    // Binds to CommConversationModel, reads event roles for bulk selection, and tracks pending MMS attachments.
     property var contactGroup: null
     property string conversationTitle: ""
     property string localUid: ""
@@ -65,6 +68,8 @@ Page {
         }
     }
 
+    // === Read-State Sync & Lifecycle Handlers ===
+    // Marks the active thread read when focused and cleans up selection snapshots on page destruction.
     function _markConversationRead() {
         if (contactGroup && Qt.application.active && convPage.status === PageStatus.Active) {
             try { contactGroup.markAsRead() } catch (e) {}
@@ -111,6 +116,8 @@ Page {
         bannerTimer.restart()
     }
 
+    // === Message Multi-Selection Helpers ===
+    // Serializes selected SMS/MMS events for bulk archiving, deletion, or calendar forwarding.
     function _extractAttachments(parts) {
         var out = []
         if (!parts || !parts.length) return out
@@ -194,6 +201,8 @@ Page {
         selectedCount = 0
     }
 
+    // === OTP & Tech-Calendar Smart Action Handoff ===
+    // Detects one-time verification codes and date/time appointments to forward them to Tech-Web or Tech-Calendar.
     function extractOtpPreview(text) {
         if (!text) return ""
         var s = String(text)
@@ -283,6 +292,8 @@ Page {
         sendMessageToCalendar(obj.text || obj.subject || "", obj.remoteUid || convPage.remoteUid || "")
     }
 
+    // === Message Deletion, Archiving & Attachment Dispatch ===
+    // Executes bulk delete/archive actions, opens safe media pickers, and sends outgoing SMS or MMS messages.
     function deleteSelectedMessages() {
         var keys = Object.keys(selectedMap)
         if (keys.length === 0) return
@@ -401,6 +412,8 @@ Page {
         }
     }
 
+    // === Thread Header & Bottom-to-Top Message List ===
+    // Renders SMS/MMS bubbles, inline media/ICS parts, smart action pills, and selection checkboxes.
     RemorsePopup {
         id: remorse
     }
@@ -693,6 +706,8 @@ Page {
         VerticalScrollDecorator {}
     }
 
+    // === Bottom Selection Bar & Message Composer Dock ===
+    // Switches between bulk selection controls and the paperclip attachment / SMS-MMS input dock.
     Column {
         id: bottomArea
         anchors {

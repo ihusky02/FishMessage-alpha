@@ -1,3 +1,4 @@
+// NewMessagePage.qml - Compose page for starting new SMS or MMS threads with live contact filtering.
 import QtQuick 2.0
 import Sailfish.Silica 1.0
 import org.nemomobile.contacts 1.0
@@ -5,6 +6,8 @@ import org.nemomobile.contacts 1.0
 Page {
     id: newMsgPage
 
+    // === Attachment State & Contact Search ===
+    // Tracks pending MMS attachments and filters system phone contacts as the recipient input changes.
     property string attachedPath: ""
     property string attachedName: ""
     property string attachedSizeText: ""
@@ -18,6 +21,8 @@ Page {
         filterPattern: recipientField.text
     }
 
+    // === Attachment Picking & Message Dispatch ===
+    // Validates picked files through the backend and dispatches either an SMS or MMS to the recipient.
     function clearAttachment() {
         attachedPath = ""
         attachedName = ""
@@ -84,6 +89,8 @@ Page {
         }
     }
 
+    // === Recipient Input & Filtered Contact List ===
+    // Displays the phone number/search field, validation errors, and clickable contact matches.
     PageHeader {
         id: hdr
         title: appWindow.tr("new_message")
@@ -129,6 +136,23 @@ Page {
         cacheBuffer: 200
         model: contactsModel
 
+        PullDownMenu {
+            MenuItem {
+                text: appWindow.tr("bulk_sms_switch")
+                onClicked: {
+                    var initRecips = []
+                    var cur = appWindow.normalizePhoneNumber(recipientField.text)
+                    if (cur.length > 0) {
+                        initRecips.push({ "name": cur, "phone": cur })
+                    }
+                    pageStack.replace(appWindow.pageUrl("pages/BulkSmsPage.qml"), {
+                        "initialRecipients": initRecips,
+                        "initialBody": bodyInput.text
+                    })
+                }
+            }
+        }
+
         delegate: BackgroundItem {
             width: contactList.width
             height: Theme.itemSizeSmall
@@ -167,6 +191,8 @@ Page {
         }
     }
 
+    // === Bottom Composer & Attachment Dock ===
+    // Hosts attachment type choices, the active file preview chip, and the message input bar.
     Column {
         id: composerDock
         anchors {

@@ -39,6 +39,8 @@ try:
 except ImportError:
     pyotherside = None
 
+# === Constants, Paths & File Type Tables ===
+# Defines app IDs, allowed update URLs, storage locations, size caps, and media extension sets.
 # Immutable Tech Suite package identifier — DO NOT CHANGE across releases
 TECH_APP_ID = "tech.message.com.pl"
 APP_NAME = "harbour-tech-message"
@@ -98,6 +100,8 @@ SKIP_REL_PREFIXES = (
     "android/media",
 )
 
+# === Backend Localization & Version Helpers ===
+# Detects the system language, formats fallback backend errors, and manages update channels/versions.
 # Lightweight backend error/progress fallback translations (QML also translates via codes)
 _BACKEND_MSG: Dict[str, Dict[str, str]] = {
     "en": {
@@ -310,6 +314,8 @@ def _human_size(n: int) -> str:
     return f"{n / (1024.0 * 1024.0):.2f} MB"
 
 
+# === Sandboxed Safe-Folder Discovery & Image Scanner ===
+# Whitelists user media directories without exposing system paths and scans images newest-first.
 # --- Sandboxed Safe User Directories (Zero System Folder Exposure) ---
 
 def _safe_roots(home_override: Optional[Path] = None) -> List[Dict[str, Any]]:
@@ -579,6 +585,8 @@ def list_safe_images(
     }
 
 
+# === Safe File Browser & Attachment Validation ===
+# Lists directories strictly inside whitelisted user roots and validates selected MMS files up to 10 MB.
 def _quick_folder_count(dir_path: str) -> int:
     """Count visible non-hidden items inside a folder (fast, capped)."""
     cnt = 0
@@ -766,6 +774,8 @@ def inspect_attachment(url_or_path: str) -> Dict[str, Any]:
     }
 
 
+# === Local Message Archiving & HTML Export ===
+# Snapshots selected SMS/MMS batches with copied attachments into JSON/HTML archives and paginates reads.
 def _safe_slug(text: str) -> str:
     s = re.sub(r"[^a-zA-Z0-9._-]+", "_", (text or "messages").strip())
     return s.strip("_")[:40] or "messages"
@@ -949,6 +959,8 @@ def delete_archive(archive_id: str) -> bool:
     return False
 
 
+# === GitHub Releases Auto-Updater ===
+# Checks Stable/Alpha releases asynchronously, verifies SHA-256 checksums, and swaps user runtime atomically.
 # --- GitHub Releases Auto-Updater ---
 
 def _emit(event: str, payload: Dict[str, Any]) -> None:
@@ -1174,6 +1186,8 @@ def install_update(download_url: str, sha256_url: str = "", target_version: str 
     threading.Thread(target=_worker, daemon=True).start()
 
 
+# === SMS OTP Handoff to Tech-Web ===
+# Extracts 4-8 digit numeric verification codes and writes a 0600-permission TTL handoff file atomically.
 # ============================================================================
 # Hardened SMS OTP Handoff -> Tech-Web (strict ^[0-9]{4,8}$ allowlist, 0600, TTL)
 # ============================================================================
@@ -1267,6 +1281,8 @@ def publish_otp_handoff(raw_text_or_code: str, sender: str = "") -> Dict[str, An
     return {"ok": True, "code": code, "sender": safe_sender, "ttl": OTP_TTL_SECONDS}
 
 
+# === Secure E2EE Group Chat Facade ===
+# Lazy-loads secure_groups.py on demand so cryptographic modules stay out of RAM until used.
 # ============================================================================
 # 6. Secure E2EE Group Chats (AES-256-GCM + HKDF-SHA256)
 # ============================================================================
@@ -1316,6 +1332,8 @@ def delete_secure_group(group_id: str) -> Dict[str, Any]:
     return _sg().delete_secure_group(group_id)
 
 
+# === Tech-Calendar Event Extraction & Intent Dispatch ===
+# Parses dates, times, titles, and locations from SMS or .ics files and delivers drafts via D-Bus or inbox fallback.
 # ============================================================================
 # 7. Tech-Calendar Integration (TechSuite Universal Intent calendar.draft_event v1)
 # ============================================================================

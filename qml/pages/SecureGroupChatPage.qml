@@ -1,9 +1,12 @@
+// SecureGroupChatPage.qml - End-to-end encrypted group chat view supporting FMG1 envelopes over SMS or local copy.
 import QtQuick 2.0
 import Sailfish.Silica 1.0
 
 Page {
     id: sgChatPage
 
+    // === Group State & Encryption Actions ===
+    // Loads decrypted group history, encrypts outgoing FMG1 messages, and ingests pasted envelopes.
     property string groupId: ""
     property string groupName: ""
     property var groupInfo: ({})
@@ -98,6 +101,8 @@ Page {
 
     Component.onCompleted: reloadChat()
 
+    // === Encrypted Message Stream & Group Menu ===
+    // Lists decrypted bubbles with epoch badges and provides key rotation, invite export, and transport toggles.
     SilicaListView {
         id: msgList
         anchors {
@@ -261,6 +266,8 @@ Page {
         VerticalScrollDecorator {}
     }
 
+    // === Encrypted Message Composer ===
+    // Captures plaintext input and triggers AES-256-GCM encryption and dispatch on send.
     Rectangle {
         id: composerCol
         anchors {

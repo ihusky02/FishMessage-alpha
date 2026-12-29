@@ -13,6 +13,8 @@ APPS_D="${DEST_DIR}/apps.d"
 ENTRIES_DIR="/usr/share/jolla-settings/entries"
 SILICA_THEME="/usr/share/themes/sailfish-default/silica"
 
+# === Privilege Check & Directory Setup ===
+# Verifies root access and creates the target directories for the TechApps hub and plugins.
 if [ "$(id -u)" -ne 0 ]; then
     echo "ERROR: install-techapps-hub.sh must be run as root." >&2
     exit 1
@@ -20,6 +22,8 @@ fi
 
 mkdir -p "${DEST_DIR}/icons" "${APPS_D}" "${ENTRIES_DIR}"
 
+# === Version Comparison ===
+# Compares semantic version strings using Python so older packages never downgrade a newer hub.
 # Compare semantic versions (returns 0 if $1 >= $2, else 1)
 ver_ge() {
     python3 - "$1" "$2" << 'PY'
@@ -38,6 +42,8 @@ SRC_VER="1.0.0"
 DST_VER="0.0.0"
 [ -f "${DEST_DIR}/HUB_VERSION" ] && DST_VER="$(tr -d ' \r\n' < "${DEST_DIR}/HUB_VERSION")"
 
+# === Hub Core & Theme Icon Installation ===
+# Installs or upgrades the shared TechApps hub files and Silica monochrome theme icons when newer.
 # Install or upgrade shared TechApps core hub ONLY when not yet present or SRC_VER >= DST_VER
 # (guarantees an older app package never downgrades a newer TechApps hub!)
 if [ ! -f "${DEST_DIR}/TechAppsSettings.qml" ] || [ ! -f "${ENTRIES_DIR}/techapps.json" ] || ver_ge "${SRC_VER}" "${DST_VER}"; then
@@ -81,6 +87,8 @@ else
     echo "Keeping newer installed TechApps Settings Hub (v${DST_VER} > bundled v${SRC_VER})."
 fi
 
+# === App Plugin Registration & Permissions ===
+# Copies this application's drop-in plugin manifest/UI into apps.d and normalizes ownership.
 # Register THIS app's drop-in plugin into /usr/share/techapps-settings/apps.d/
 if [ -d "${HUB_SRC}/plugin" ]; then
     echo "Registering app plugin into ${APPS_D}..."

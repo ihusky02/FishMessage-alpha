@@ -1,3 +1,4 @@
+// MainPage.qml - Primary SMS/MMS conversation inbox with multi-select archiving, deletion, and navigation.
 import QtQuick 2.0
 import Sailfish.Silica 1.0
 import org.nemomobile.commhistory 1.0
@@ -5,6 +6,8 @@ import org.nemomobile.commhistory 1.0
 Page {
     id: mainPage
 
+    // === Multi-Selection & Batch Thread Operations ===
+    // Manages thread selection state for batch archiving or deleting conversations from commhistory.
     property bool selectionMode: false
     property var selectedIndices: ({})
     property int selectedCount: 0
@@ -119,6 +122,8 @@ Page {
         })
     }
 
+    // === Status Banners & Deduplication Feedback ===
+    // Displays temporary confirmation banners and listens for background SMS deduplication results.
     RemorsePopup {
         id: remorse
     }
@@ -140,8 +145,19 @@ Page {
                 bannerTimer.restart()
             }
         }
+        onBulkSmsFinished: {
+            if (sentCount > 0) {
+                mainPage.statusBanner = appWindow.trFmt("bulk_sms_sent_toast", { count: sentCount })
+                bannerTimer.restart()
+            } else if (totalCount > 0) {
+                mainPage.statusBanner = appWindow.tr("sms_send_failed")
+                bannerTimer.restart()
+            }
+        }
     }
 
+    // === Conversation Thread List ===
+    // Renders live CommContactGroupModel threads with unread indicators, pull-down navigation, and press-to-select.
     SilicaListView {
         id: threadList
         anchors {
@@ -184,6 +200,10 @@ Page {
             MenuItem {
                 text: appWindow.tr("sg_menu")
                 onClicked: pageStack.push(appWindow.pageUrl("pages/SecureGroupsPage.qml"))
+            }
+            MenuItem {
+                text: appWindow.tr("bulk_sms_menu")
+                onClicked: pageStack.push(appWindow.pageUrl("pages/BulkSmsPage.qml"))
             }
             MenuItem {
                 text: appWindow.tr("new_message")
@@ -337,6 +357,8 @@ Page {
         VerticalScrollDecorator {}
     }
 
+    // === Bottom Multi-Selection Action Bar ===
+    // Provides select-all, archive, delete, and cancel buttons while multi-selection mode is active.
     Rectangle {
         id: selectionBar
         visible: mainPage.selectionMode

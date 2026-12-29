@@ -1,9 +1,12 @@
+// CoverPage.qml - Sailfish OS active cover displaying Tech-Message unread counts and update status.
 import QtQuick 2.0
 import Sailfish.Silica 1.0
 
 CoverBackground {
     id: coverPage
 
+    // === Cover Status Summary ===
+    // Displays the app icon, title, unread or thread counter, and an optional update notice.
     Column {
         anchors {
             top: parent.top
@@ -53,6 +56,8 @@ CoverBackground {
         }
     }
 
+    // === Cover Quick Actions ===
+    // Provides a cover action button to launch directly into composing a new message.
     CoverActionList {
         CoverAction {
             iconSource: "image://theme/icon-cover-new"

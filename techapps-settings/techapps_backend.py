@@ -18,11 +18,15 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List
 
+# === Configuration Paths ===
+# Resolves the hub directory, plugin manifest directory, and per-user data root.
 BASE_DIR = Path(__file__).resolve().parent
 APPS_D_DIR = BASE_DIR / "apps.d"
 SHARE_DIR = Path.home() / ".local" / "share"
 
 
+# === Package Metadata Helpers ===
+# Locates installed hicolor icons and resolves effective app versions from runtime or system paths.
 def _find_app_icon(package_name: str) -> str:
     if not package_name:
         return ""
@@ -51,6 +55,8 @@ def _read_version(package_name: str) -> str:
     return ""
 
 
+# === Plugin Manifest Discovery ===
+# Validates a plugin JSON manifest, invokes its optional Python summary helper, and builds tile metadata.
 def _load_plugin_meta(manifest_path: Path) -> Dict[str, Any] | None:
     try:
         meta = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -120,6 +126,8 @@ def _load_plugin_meta(manifest_path: Path) -> Dict[str, Any] | None:
     }
 
 
+# === Public Overview API ===
+# Exposes the hub version and sorted list of installed TechApps plugins to QML via PyOtherSide.
 def get_hub_version() -> str:
     vf = BASE_DIR / "HUB_VERSION"
     try:
